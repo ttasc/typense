@@ -62,7 +62,11 @@ func render(gs *GameState) {
 	drawBaseLine(gs, bg)
 	drawEnemies(gs, bg)
 
-	// 3. Draw Modals on top
+	// 3. Draw game's name and bottom guide line
+	ttbox.DrawTextCenter(gs.TermH -2, " T Y P E N S E ", ColorWhite, ttbox.ColorDefault)
+	drawControlsGuide(gs.TermH - 1)
+
+	// 4. Draw Modals on top
 	switch gs.Status {
 	case StatusPaused:
 		drawPauseMenu(gs)
@@ -116,6 +120,13 @@ func drawEnemies(gs *GameState, bg int) {
 			}
 		}
 	}
+}
+
+
+// drawControlsGuide renders static keybinding instructions at the bottom edge.
+func drawControlsGuide(y int) {
+	ttbox.DrawTextLeft(y, " ESC:pause", ColorDimGray, ttbox.ColorDefault)
+	ttbox.DrawTextRight(y, " Backspace:clear target", ColorDimGray, ttbox.ColorDefault)
 }
 
 func drawPauseMenu(gs *GameState) {

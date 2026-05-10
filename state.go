@@ -52,7 +52,7 @@ func (gs *GameState) Reset() {
 	gs.Status = StatusPlaying
 	gs.Enemies = make([]*Enemy, 0)
 	gs.Targeted = nil
-	gs.Health = 3
+	gs.Health = 5
 	gs.Score = 0
 	gs.Combo = 0
 	gs.Difficulty = 1.0
