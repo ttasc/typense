@@ -12,27 +12,20 @@ const (
 	MinTermW = 40
 	MinTermH = 15
 
-	// ANSI Color Palette
-	ColorWhite       = 255
-	ColorRed         = 196
-	ColorFlashBg     = 52
-	ColorHeaderBg    = 236
-	ColorModalBg     = 235
-	ColorDimGray     = 240
-	ColorBrightGreen = 46
-	ColorGold        = 220
+	// ANSI Color Palette (Termines Compatible)
+	ColorBoardGrid    = 239 // Dark gray for the defensive line
+	ColorHoverValid   = 39  // Light blue (Target lock bracket)
+	ColorWin          = 114 // Turquoise (Corrected text entered)
+	ColorLose         = 196 // Red (Game Over banner)
+	ColorText         = 250 // White (Current text pending entry)
+	ColorTextDim      = 240 // Faded gray (Untyped text, Instructions)
+	ColorFlashBg      = 52  // Faded red (Blood loss flashing background effect)
 
 	// Layout & UI Elements
 	BaseLineOffset     = 3
 	BaseLineChar       = '━'
 	TargetBracketLeft  = '['
 	TargetBracketRight = ']'
-
-	// Modal Dimensions
-	PauseMenuWidth     = 24
-	PauseMenuHeight    = 7
-	GameOverMenuWidth  = 32
-	GameOverMenuHeight = 7
 )
 
 // render executes the complete drawing pipeline for a single frame.
@@ -43,7 +36,7 @@ func render(gs *GameState) {
 	if gs.TermW < MinTermW || gs.TermH < MinTermH {
 		ttbox.SetColor(ttbox.ColorDefault, ttbox.ColorDefault)
 		ttbox.ClearRect(0, 0, gs.TermW, gs.TermH)
-		ttbox.DrawTextCenter(gs.TermH/2, " TERMINAL TOO SMALL! ", ColorWhite, ttbox.ColorDefault)
+		ttbox.DrawTextCenter(gs.TermH/2, " TERMINAL TOO SMALL! ", ColorText, ttbox.ColorDefault)
 		ttbox.Present()
 		return
 	}
@@ -62,28 +55,19 @@ func render(gs *GameState) {
 	drawBaseLine(gs, bg)
 	drawEnemies(gs, bg)
 
-	// 3. Draw game's name and bottom guide line
-	ttbox.DrawTextCenter(gs.TermH -2, " T Y P E N S E ", ColorWhite, ttbox.ColorDefault)
-	drawControlsGuide(gs.TermH - 1)
-
-	// 4. Draw Modals on top
-	switch gs.Status {
-	case StatusPaused:
-		drawPauseMenu(gs)
-	case StatusLost:
-		drawGameOver(gs)
+	// 3. Draw Game Banner OR Title & Guide based on Status
+	if gs.Status != StatusPlaying {
+		drawGameBanner(gs)
+	} else {
+		drawControlsGuide(gs.TermH)
 	}
 
 	ttbox.Present()
 }
 
 func drawHeader(gs *GameState, globalBg int) {
-	bg := ColorHeaderBg
-	if globalBg != ttbox.ColorDefault {
-		bg = globalBg
-	}
 	header := fmt.Sprintf(" HEALTH: %d | SCORE: %d | COMBO: %d | DIFF: %.2f ", gs.Health, gs.Score, gs.Combo, gs.Difficulty)
-	ttbox.DrawTextCenter(0, header, ColorWhite, bg)
+	ttbox.DrawTextCenter(0, header, ColorText, globalBg)
 }
 
 func drawBaseLine(gs *GameState, bg int) {
@@ -92,7 +76,7 @@ func drawBaseLine(gs *GameState, bg int) {
 		return
 	}
 	for x := 0; x < gs.TermW; x++ {
-		ttbox.SetCell(x, y, BaseLineChar, ColorRed, bg)
+		ttbox.SetCell(x, y, BaseLineChar, ColorBoardGrid, bg)
 	}
 }
 
@@ -105,58 +89,53 @@ func drawEnemies(gs *GameState, bg int) {
 			isTargeted := (gs.Targeted == enemy)
 
 			if isTargeted {
-				ttbox.SetCell(renderX-1, renderY, TargetBracketLeft, ColorGold, bg)
-				ttbox.SetCell(renderX+len(enemy.Word), renderY, TargetBracketRight, ColorGold, bg)
+				ttbox.SetCell(renderX-1, renderY, TargetBracketLeft, ColorHoverValid, bg)
+				ttbox.SetCell(renderX+len(enemy.Word), renderY, TargetBracketRight, ColorHoverValid, bg)
 			}
 
 			for i, ch := range enemy.Word {
-				fg := ColorDimGray
+				fg := ColorTextDim
+
 				if i < enemy.TypedChars {
-					fg = ColorBrightGreen
+					fg = ColorWin
 				} else if isTargeted && i == enemy.TypedChars {
-					fg = ColorWhite
+					fg = ColorText
 				}
+
 				ttbox.SetCell(renderX+i, renderY, ch, fg, bg)
 			}
 		}
 	}
 }
 
-
 // drawControlsGuide renders static keybinding instructions at the bottom edge.
-func drawControlsGuide(y int) {
-	ttbox.DrawTextLeft(y, " ESC:pause", ColorDimGray, ttbox.ColorDefault)
-	ttbox.DrawTextRight(y, " Backspace:clear target", ColorDimGray, ttbox.ColorDefault)
+func drawControlsGuide(termH int) {
+	ttbox.DrawTextCenter(termH-2, " T Y P E N S E ", ColorText, ttbox.ColorDefault)
+
+	guideText := " TYPE TO LOCK TARGET | ESC:pause | BACKSPACE:clear target "
+	ttbox.DrawTextCenter(termH-1, guideText, ColorTextDim, ttbox.ColorDefault)
 }
 
-func drawPauseMenu(gs *GameState) {
-	centerY := gs.TermH / 2
+// drawGameBanner
+func drawGameBanner(gs *GameState) {
+	msgFg := ColorHoverValid
+	msg := " * PAUSED * "
+	subMsg := "[R] Restart   [ESC] Resume   [Q] Quit "
 
-	// Draw modal box using constant dimensions
-	ttbox.SetColor(ttbox.ColorDefault, ColorModalBg)
-	ttbox.ClearRect(gs.TermW/2-(PauseMenuWidth/2), centerY-(PauseMenuHeight/2), PauseMenuWidth, PauseMenuHeight)
+	if gs.Status == StatusLost {
+		msgFg = ColorLose
+		msg = " * GAME OVER * "
+		subMsg = fmt.Sprintf(" Final Score: %d | [R] Play Again   [ESC/Q] Exit ", gs.Score)
+	}
 
+	// Delete the text area to avoid it being overwritten.
+	ttbox.ClearRect(0, gs.TermH-2, gs.TermW, 2)
+
+	// Draw the main result message
 	ttbox.SetAttr(true, false, false, false)
-	ttbox.DrawTextCenter(centerY-2, " *** PAUSED *** ", ColorGold, ColorModalBg)
+	ttbox.DrawTextCenter(gs.TermH-2, msg, msgFg, ttbox.ColorDefault)
 	ttbox.ResetAttr()
 
-	ttbox.DrawTextCenter(centerY, " [ESC] Resume  ", ColorWhite, ColorModalBg)
-	ttbox.DrawTextCenter(centerY+1, " [R]   Restart ", ColorWhite, ColorModalBg)
-	ttbox.DrawTextCenter(centerY+2, " [Q]   Quit    ", ColorWhite, ColorModalBg)
-}
-
-func drawGameOver(gs *GameState) {
-	centerY := gs.TermH / 2
-
-	ttbox.SetColor(ttbox.ColorDefault, ColorModalBg)
-	ttbox.ClearRect(gs.TermW/2-(GameOverMenuWidth/2), centerY-(GameOverMenuHeight/2), GameOverMenuWidth, GameOverMenuHeight)
-
-	ttbox.SetAttr(true, false, false, false)
-	ttbox.DrawTextCenter(centerY-2, " *** GAME OVER *** ", ColorRed, ColorModalBg)
-	ttbox.ResetAttr()
-
-	scoreText := fmt.Sprintf(" Final Score: %d ", gs.Score)
-	ttbox.DrawTextCenter(centerY, scoreText, ColorWhite, ColorModalBg)
-
-	ttbox.DrawTextCenter(centerY+2, " [R] Restart  [Q/ESC] Quit ", ColorDimGray, ColorModalBg)
+	// Draw the sub-message for key actions
+	ttbox.DrawTextCenter(gs.TermH-1, subMsg, ColorTextDim, ttbox.ColorDefault)
 }

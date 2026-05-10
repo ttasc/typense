@@ -15,7 +15,7 @@ import (
 func main() {
 	// 1. CLI Setup
 	listThemes := flag.Bool("list", false, "List all available embedded dictionary themes")
-	themeName := flag.String("theme", "programming", "Name of the embedded theme to use")
+	themeName := flag.String("theme", "lang_en", "Name of the embedded theme to use (Default: lang_en)")
 	customDict := flag.String("custom", "", "Path to a custom dictionary text file")
 	flag.Parse()
 
