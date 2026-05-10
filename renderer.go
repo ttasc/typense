@@ -24,7 +24,7 @@ const (
 
 	// Layout & UI Elements
 	BaseLineOffset     = 3
-	BaseLineChar       = '='
+	BaseLineChar       = '━'
 	TargetBracketLeft  = '['
 	TargetBracketRight = ']'
 
