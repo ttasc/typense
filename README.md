@@ -1,4 +1,4 @@
-# typense
+# ⌨️ typense
 A minimalist, real-time typing survival game for the terminal.
 
 ## Overview
