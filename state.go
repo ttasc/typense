@@ -32,9 +32,9 @@ type GameState struct {
 	Score  int
 	Combo  int
 
-	Difficulty float64 // Scales up over time (affects spawn rate and speed)
-	SpawnTimer float64 // Counts down to next spawn
-	FlashTimer float64 // Timer for red screen flash effect when taking damage
+	Difficulty  float64 // Scales up over time (affects spawn rate and speed)
+	SpawnTimer  float64 // Counts down to next spawn
+	DamageTimer float64 // Timer for localized UI impact effects when taking damage
 
 	TermW int // Current terminal width
 	TermH int // Current terminal height
@@ -57,5 +57,5 @@ func (gs *GameState) Reset() {
 	gs.Combo = 0
 	gs.Difficulty = 1.0
 	gs.SpawnTimer = 2.0 // Time until the first enemy spawns
-	gs.FlashTimer = 0
+	gs.DamageTimer = 0
 }

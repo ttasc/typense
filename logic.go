@@ -10,8 +10,8 @@ import (
 // updateLogic progresses the game state by one frame.
 // It handles enemy spawning, movement based on DeltaTime, and base collisions.
 func updateLogic(gs *GameState, dt float64) {
-	if gs.FlashTimer > 0 {
-		gs.FlashTimer -= dt
+	if gs.DamageTimer > 0 {
+		gs.DamageTimer -= dt
 	}
 
 	gs.SpawnTimer -= dt
@@ -35,7 +35,7 @@ func updateLogic(gs *GameState, dt float64) {
 		if enemy.Y >= defenseLine {
 			gs.Health--
 			gs.Combo = 0
-			gs.FlashTimer = 0.15
+			gs.DamageTimer = 0.25
 
 			gs.Enemies = append(gs.Enemies[:i], gs.Enemies[i+1:]...)
 			if gs.Targeted == enemy {

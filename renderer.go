@@ -19,7 +19,6 @@ const (
 	ColorLose         = 196 // Red (Game Over banner)
 	ColorText         = 250 // White (Current text pending entry)
 	ColorTextDim      = 240 // Faded gray (Untyped text, Instructions)
-	ColorFlashBg      = 52  // Faded red (Blood loss flashing background effect)
 
 	// Layout & UI Elements
 	BaseLineOffset     = 3
@@ -41,21 +40,12 @@ func render(gs *GameState) {
 		return
 	}
 
-	// 1. Calculate global background flash effect
 	bg := ttbox.ColorDefault
-	if gs.FlashTimer > 0 {
-		bg = ColorFlashBg
-		ttbox.SetColor(ttbox.ColorDefault, bg)
-		ttbox.ClearRect(0, 0, gs.TermW, gs.TermH)
-		ttbox.SetColor(ttbox.ColorDefault, ttbox.ColorDefault)
-	}
 
-	// 2. Draw game world elements
 	drawHeader(gs, bg)
 	drawBaseLine(gs, bg)
 	drawEnemies(gs, bg)
 
-	// 3. Draw Game Banner OR Title & Guide based on Status
 	if gs.Status != StatusPlaying {
 		drawGameBanner(gs)
 	} else {
@@ -67,7 +57,11 @@ func render(gs *GameState) {
 
 func drawHeader(gs *GameState, globalBg int) {
 	header := fmt.Sprintf(" HEALTH: %d | SCORE: %d | COMBO: %d | DIFF: %.2f ", gs.Health, gs.Score, gs.Combo, gs.Difficulty)
-	ttbox.DrawTextCenter(0, header, ColorText, globalBg)
+	fg := ColorText
+	if gs.DamageTimer > 0 {
+		fg = ColorLose
+	}
+	ttbox.DrawTextCenter(0, header, fg, globalBg)
 }
 
 func drawBaseLine(gs *GameState, bg int) {
@@ -75,8 +69,17 @@ func drawBaseLine(gs *GameState, bg int) {
 	if y < 0 {
 		return
 	}
+
+	charToDraw := BaseLineChar
+	colorToDraw := ColorBoardGrid
+
+	if gs.DamageTimer > 0 {
+		charToDraw = 'x'
+		colorToDraw = ColorLose
+	}
+
 	for x := 0; x < gs.TermW; x++ {
-		ttbox.SetCell(x, y, BaseLineChar, ColorBoardGrid, bg)
+		ttbox.SetCell(x, y, charToDraw, colorToDraw, bg)
 	}
 }
 
